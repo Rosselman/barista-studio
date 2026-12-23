@@ -1,4 +1,5 @@
 import 'package:uuid/uuid.dart';
+import '../data/factory_slot_catalog.dart';
 import '../data/preset_catalog.dart';
 import '../models/recipe.dart';
 
@@ -93,6 +94,8 @@ class WheelLoadout {
   /// Resolves the actual Recipe objects for this loadout using presets and custom recipes
   List<Recipe?> resolveRecipes(List<Recipe> customRecipes) {
     final Map<String, Recipe> catalogMap = {
+      for (final r in FactorySlotCatalog.allRecipes) r.id.toLowerCase(): r,
+      for (final r in FactorySlotCatalog.allRecipes) r.name.toLowerCase(): r,
       for (final r in PresetCatalog.presets) r.id.toLowerCase(): r,
       for (final r in PresetCatalog.presets) r.name.toLowerCase(): r,
     };

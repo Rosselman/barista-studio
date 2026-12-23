@@ -1175,25 +1175,13 @@ class _RecipesTabState extends State<RecipesTab> {
                   constraints: const BoxConstraints(),
                   color: AppTheme.surfaceCard,
                   onSelected: (val) {
-                    if (val == 'share') {
-                      _shareRecipe(context, recipe);
-                    } else if (val == 'edit') {
+                    if (val == 'edit') {
                       _showEditRecipeDetailsDialog(context, recipe);
                     } else if (val == 'delete') {
                       _confirmDeleteRecipe(context, recipe);
                     }
                   },
                   itemBuilder: (ctx) => [
-                    const PopupMenuItem(
-                      value: 'share',
-                      child: Row(
-                        children: [
-                          Icon(Icons.share, size: 18, color: AppTheme.goldLight),
-                          SizedBox(width: 10),
-                          Text('Share Code', style: TextStyle(color: AppTheme.crema, fontSize: 13)),
-                        ],
-                      ),
-                    ),
                     const PopupMenuItem(
                       value: 'edit',
                       child: Row(

@@ -8,7 +8,7 @@
   </p>
 
   <p align="center">
-    <img src="https://img.shields.io/badge/version-v1.5.2-D4AF37?style=flat-square" alt="Version" />
+    <img src="https://img.shields.io/badge/version-v1.6.0-D4AF37?style=flat-square" alt="Version" />
     <img src="https://img.shields.io/badge/platform-Android%20%7C%20iOS%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-2A2D34?style=flat-square" alt="Platforms" />
     <img src="https://img.shields.io/badge/license-MIT-388E3C?style=flat-square" alt="License" />
   </p>
@@ -27,7 +27,7 @@
 - **100% Offline & Privacy-First**: Communicates directly with the machine's local Bluetooth Low Energy (BLE) GATT profile. No telemetry collection, analytics, user registration, or cloud dependencies.
 - **Native Multi-Step Recipes (v1.3.0+)**: Hardware-sequenced multi-step recipes natively supported by the Barista firmware. Executes Step 1, automatically halts motor power and induction heating, transitions to `RECIPE_PAUSED` (`7`) with an OLED screen prompt to add milk or ingredients, and resumes seamlessly into Step 2 upon physical center dial press.
 - **Full 13-Slot EEPROM Hardware Memory Management**: Read, flash, reorder, and erase recipes across all 13 physical EEPROM slots on the machine with real-time slot occupancy tracking.
-- **Expanded Gourmet Preset Library (90 Recipes)**: An extensive catalog of tuned presets covering **Multi-Step (24 signature dual-stage recipes)**, **Hot Coffee**, **Iced & Cold Coffee**, a dedicated **Non-Coffee** classification, **Dairy Specialties**, **Plant-Based / Non-Dairy**, and **Cold Foam & High-Shear Textures**.
+- **Expanded Gourmet Preset Library (98 Recipes)**: An extensive catalog of tuned presets covering **Multi-Step (25 signature dual-stage recipes)**, **Hot Coffee**, **Iced & Cold Coffee**, a dedicated **Non-Coffee** classification, **Dairy Specialties**, **Plant-Based / Non-Dairy**, **Cold Foam & High-Shear Textures**, and **Festive / Holiday Seasonal**.
 - **Dual-Mode Recipe Builder**:
   - **Guided Formulator**: An interactive culinary questionnaire supporting both Single-Cycle and Dual-Stage (Froth & Unite) multi-step formulations.
   - **Granular Sequencer**: Fine-tuned control over motor speed (300–4000 RPM), ramp acceleration (50–2000 RPM/s), induction heating temperature (0–70°C, with 0°C cold froth toggle), phase durations (1–240s), custom step naming, and intermediate action prompts.
@@ -37,13 +37,31 @@
 - **Dynamic BLE Auto-Discovery**: Automatically discovers nearby Barista machines (`White_*`, `Black_*`, `Barista*`, `W545*`) without hardcoded MAC addresses.
 - **Interactive Preparation Guides**: Complete step-by-step culinary preparation instructions, ingredient ratios, and temperature guidance for every recipe.
 
+### Compatibility
+
+| Machine | Model | Base Label Type |
+|---|---|---|
+| Nespresso Barista Recipe Maker | **W545 / 4292** | **W10 / W11** |
+
+### Switching from the Official Nespresso App (CMID Pairing Reset)
+
+The Barista stores **only one pairing key (CMID) at a time**. If the machine was previously paired with **Nespresso Smart** (or another phone/tablet), it reports pairing state `FINAL` and rejects Barista Studio's key: the `CHAR_CMID` write fails with **error `252`** (`android-code: 252` / BLE ATT `0xFC`, *Write Request Rejected*) and the machine drops the connection. Barista Studio aborts the handshake immediately and shows a reset guide.
+
+To free the pairing slot, run the standalone hardware reset (no Nespresso app or account needed):
+
+1. Wake the Barista display.
+2. Press and hold **both `<` and `>`** touch arrows simultaneously for **3 seconds** to open the hidden service menu.
+3. Select **Reset** and press the center button to confirm.
+
+Then tap **Connect** in Barista Studio. After a reset the machine may repopulate its default factory recipe slots; these appear as **On-Device Recipe** (with their `CRC: 0xXXXX` badge) until they are identified or re-flashed.
+
 ---
 
 ## 2. Core Features & Presets Library
 
-### Curated Presets Catalog (90 Recipes)
+### Curated Presets Catalog (98 Recipes)
 
-Barista Studio features 90 professionally calibrated presets organized into intuitive categories with multi-tag filtering:
+Barista Studio features 98 professionally calibrated presets organized into intuitive categories with multi-tag filtering:
 
 | Category / Tag | Description | Sample Recipes |
 |---|---|---|
@@ -54,6 +72,7 @@ Barista Studio features 90 professionally calibrated presets organized into intu
 | **Dairy** | High-fat milk, half-and-half, and heavy cream textured recipes | *Flat White*, *Vienna Melange*, *Affogato Cream*, *Pistachio Crema*, *Cardamom Rose*, *Vanilla Sweet Foam*, *Salted Caramel Foam* |
 | **Non-Dairy** | Plant-based milks with strictly controlled temperatures to prevent protein curdling | *Oat Microfoam 58* (max 58°C), *Almond Velvet 55* (max 55°C), *Soy Latte Silk*, *Coconut Cold Whip*, *Cashew Silk Foam*, *Pea Milk Cloud* |
 | **Cold Foam & Textures** | High-velocity microfoam floats, nitro emulsions, and sweet cold creams | *Nitro Cold Foam* (4000 RPM), *Butterfly Foam* (blue herbal cold foam), *Matcha Cloud*, *Strawberry Foam*, *Cold Whip Cream* |
+| **Festive** | Seasonal holiday classics — chilled spirited blends, gently warmed custards, and cozy spiced lattes | *Cola de Mono* (Chilean Christmas classic, 0°C), *Eggnog*, *Eggnog Latte* (Multi-Step), *Peppermint Mocha*, *Gingerbread*, *Coquito*, *Chestnut Praline*, *Oat Eggnog* |
 
 ### Dual-Mode Recipe Builder
 
@@ -146,6 +165,9 @@ Client App                                                    Barista (W545)
      - Read `CHAR_CMID_TYPE` to verify authorization (`0x02` confirms `FINAL` pairing).
 3. **Session Persistence**:
    - The verified CMID is cached in local encrypted device storage. Once authenticated, the machine recognizes the client on subsequent connections without re-pairing.
+4. **Hard Abort on Rejection (v1.6.0)**:
+   - Any exception or disconnect during the `CHAR_CMID` write or `CHAR_CMID_TYPE` verification (or `CMID_TYPE != 0x02`) aborts authentication, cancels all notification subscriptions and timers, closes the link, and never starts slot scanning or status polling.
+   - A `FINAL`-paired machine rejecting the key with error `252` / `0xFC` (or dropping the link mid-handshake) is reported as a *locked CMID* — see [Switching from the Official Nespresso App](#switching-from-the-official-nespresso-app-cmid-pairing-reset).
 
 ---
 
@@ -341,6 +363,45 @@ BLE peripheral chipsets drop unacknowledged packets if writes are issued concurr
 | `38` | `0x26` | `rspNotSupported` | Command not supported by firmware version |
 | `39` | `0x27` | `rspMemoryFull` | All 13 hardware slots are occupied |
 
+#### Multi-Chunk `CMD_GET_ID` (`0x8A`) Responses
+
+Occupied-slot identities (2-byte CRC-16 + 16-byte UUID = 18 bytes) arrive split across two notifications. `Byte 1` is the control byte: bit 7 (`0x80`) = `hasNext`, bit 6 (`0x40`) = `toggle`, bits 0..4 (`0x1F`) = payload bytes in this chunk.
+
+| Chunk | Bytes | Control | Payload |
+|---|---|---|---|
+| 0 | `8a 90 <CRC hi> <CRC lo> <UUID[0..13]>` | `hasNext=1`, `toggle=0`, `len=16` | CRC-16 (Big-Endian) + first 14 UUID bytes |
+| 1 | `8a 42 <UUID[14..15]>` | `hasNext=0`, `toggle=1`, `len=2` | Last 2 UUID bytes |
+
+Slot classification after reassembly:
+
+| CRC | UUID | Meaning |
+|---|---|---|
+| `0x0000` / `0xFFFF` | all `0x00` / all `0xFF` | Erased EEPROM → **Empty** |
+| non-zero | all `0x00` | **Factory-reset ROM** default recipe, resolved by CRC via `FactorySlotCatalog` |
+| any | real UUID | Standard recipe, resolved by UUID |
+
+Slots that cannot be resolved locally are shown honestly as **On-Device Recipe** (parameters cannot be read over BLE). Developer Protocol Logs print `Slot <n>: CRC=0x<hex>, UUID=<uuid>` for every scanned slot and emit a compact 13-slot summary block at the end of `fetchAllSlots()`.
+
+#### Factory-Reset ROM `CRC-16` Table (W545 / 4292)
+
+Post-reset slots carry an all-zero 16-byte UUID (`00000000-0000-0000-0000-000000000000`) and are resolved in `FactorySlotCatalog` by their hardware-verified CRC-16:
+
+| Slot | CRC-16 | Canonical Title | OLED / Notes |
+|---|---|---|---|
+| 1 | `0xD32E` | Café Viennois | OLED: `Cafe Viennois` |
+| 2 | `0xFCE1` | Latte Macchiato | Matches `PresetCatalog` |
+| 3 | `0xB582` | Cappuccino | Matches `PresetCatalog` |
+| 4 | `0x57F3` | Latte Art | Factory microfoam profile |
+| 5 | `0xA16E` | Flat White | Matches `PresetCatalog` |
+| 6 | `0xB525` | Espresso on Ice Macchiato | 3 ice cubes + espresso in glass; cold frothed milk in jug |
+| 7 | `0x9D52` | Iced Frappé | OLED: `Iced Frappe`; espresso + 1 ice cube in jug, pour over 3 ice cubes |
+| 8 | `0xEE47` | Iced Nitro | 3 ice cubes + espresso + optional 4g sugar + cold water to MAX in jug |
+| 9 | `0x4909` | Espresso Con Panna | Matches `PresetCatalog` |
+| 10 | `0xA4D3` | Mocha Viennois | OLED: `Mocha Viennois-Step 1` (2-step recipe) |
+| 11 | `0xEC5D` | Mocha | Classic dark chocolate mocha |
+| 12 | `0x5817` | Hot Chocolate | Matches `PresetCatalog` |
+| 13 | `0x6EF2` | Hot Milk | Reuses `Warm Milk` profile with canonical title |
+
 ---
 
 ## 5. Architecture & Directory Layout
@@ -362,8 +423,10 @@ barista-studio/
 │   └── icons/                       # High-resolution icons & vector assets
 ├── lib/
 │   ├── data/
+│   │   ├── factory_slot_catalog.dart # Hardware-verified 13 factory-reset ROM CRC-16 → Recipe lookup
 │   │   └── preset_catalog.dart      # 70+ curated recipes with ingredients, multi-step phases & tags
 │   ├── models/
+│   │   ├── auth_failure.dart        # CMID handshake failure kinds (locked / rejected / failed)
 │   │   ├── machine_state.dart       # 8-state hardware enum & bitmask parser
 │   │   ├── machine_telemetry.dart   # Live machine state, active dial slot, pairing state
 │   │   ├── phase.dart               # Phase model (speed 300-4000, accel, temp 0-70, duration)
@@ -374,6 +437,7 @@ barista-studio/
 │   │   ├── barista_ble_constants.dart # Reverse-engineered GATT UUIDs, opcodes, status codes
 │   │   ├── crc16.dart               # Hardware-verified CRC-16 CCITT (0x1021) algorithm
 │   │   ├── gatt_op_queue.dart       # Sequential FIFO operation queue preventing BLE write collisions
+│   │   ├── get_id_response.dart     # 0x8A multi-chunk GET_ID reassembly & slot identity classification
 │   │   └── recipe_packet_builder.dart # Binary serialization, multi-step framing & chunking engine
 │   ├── services/
 │   │   ├── barista_ble_service.dart # Core BLE state manager, auto-scan, CMID handshake, slot sync & polling
@@ -388,11 +452,13 @@ barista-studio/
 │   │   │   └── slots_tab.dart       # 13 hardware slots manager with slot flashing & actions
 │   │   └── widgets/
 │   │       ├── about_dialog.dart    # Release info, development notes, capabilities
+│   │       ├── cmid_locked_dialog.dart # Locked-CMID (error 252) explanation & 3-second reset guide
 │   │       ├── developer_dialog.dart # Raw GATT debug logs, manual commands, RSSI inspector
 │   │       ├── flash_recipe_dialog.dart # Target slot selector & BLE transfer progress bar
 │   │       └── recipe_detail_dialog.dart # Ingredients, multi-step sequences & pause banners
 │   └── main.dart                    # Application entry point & permission initialization
 ├── test/
+│   ├── slot_identity_test.dart      # GET_ID reassembly, slot classification, factory CRC lookup, CMID lock abort
 │   └── widget_test.dart             # Unit test suite verifying multi-step packets, CRC-16 & catalog
 ├── pubspec.yaml                     # Dependencies (flutter_blue_plus: 1.34.5, uuid, etc.)
 └── README.md
@@ -456,6 +522,21 @@ flutter build web --release
 ---
 
 ## 7. Changelog
+
+### v1.6.0
+- **Locked-CMID Hard Abort & Reset Guide**:
+  - Any error or disconnect during `CHAR_CMID` write or `CHAR_CMID_TYPE` verification immediately aborts the connection and prevents slot scanning/polling.
+  - Detects locked-CMID rejections (`pairingState == 2`, error `252` / ATT `0xFC`) and presents a standalone 3-second `<` + `>` service-menu reset dialog.
+- **2-Chunk `0x8A` (`CMD_GET_ID`) Reassembly & Leak-Free Subscriptions**:
+  - Buffers chunk-framed `0x8A` responses (`0x90` + `0x42`) into exact Big-Endian CRC-16 + 16-byte UUID payloads without truncating the final 2 bytes or emitting late-packet log spam.
+  - Cancels all characteristic and device subscriptions on retry, abort, and disconnect; deduplicates `CHAR_MACHINE_STATUS` and `CHAR_RECIPE_SELECTION` echoes.
+- **Linux (BlueZ) Compatibility**:
+  - Upgraded `flutter_blue_plus` (`^2.3.17`) and `flutter_blue_plus_linux` (`9.0.6`), added strict scan/connect mutex + `StopDiscovery` settle delay, sequenced `device.connect()` before `discoverServices()`, skipped unbonded BlueZ `systemDevices`, quieted verbose FBP log chatter, and hardened `linux/install.sh` & `linux/uninstall.sh`.
+- **13 Hardware-Verified Factory ROM CRC-16 Mappings**:
+  - Populated `FactorySlotCatalog` with all 13 post-reset factory ROM CRC-16 checksums and complete non-zero-UUID `Recipe` models (including 2-step `Mocha Viennois`, `Café Viennois`, `Latte Art`, `Espresso on Ice Macchiato`, `Iced Frappé`, `Iced Nitro`, `Mocha`, and `Hot Milk`).
+  - Added subtle `FACTORY` badge in `SlotsTab` for resolved ROM slots while unmapped slots remain `"On-Device Recipe"` + `CRC: 0xXXXX` + **Info**.
+- **Festive Preset Collection**:
+  - Added `Festive` category and 8 seasonal recipes (98 total presets, 25 multi-step) including Chilean **Cola de Mono**, **Eggnog**, **Eggnog Latte**, **Peppermint Mocha**, **Gingerbread**, **Coquito**, **Chestnut Praline**, and **Oat Eggnog**.
 
 ### v1.5.2
 - **Guided Barista Touch Responsiveness & Full-Surface Feedback**:

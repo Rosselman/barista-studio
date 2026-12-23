@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../data/factory_slot_catalog.dart';
 import '../../models/wheel_loadout.dart';
 import '../../services/barista_ble_service.dart';
 import '../../services/storage_service.dart';
@@ -135,12 +136,20 @@ class _LoadoutManagerDialogState extends State<LoadoutManagerDialog> {
 
               final slotEntries = <LoadoutSlotEntry>[];
               for (final slot in occupiedSlots) {
+                if (slot.isUnresolvedHardwareSlot) continue;
+                String recipeId = slot.recipeUuid ?? '';
+                if (FactorySlotCatalog.isAllZeroUuid(recipeId) &&
+                    slot.crc != null) {
+                  recipeId =
+                      FactorySlotCatalog.resolveRecipe(slot.crc!)?.id ?? '';
+                }
+                if (recipeId.isEmpty && slot.isFactoryRomSlot) continue;
                 slotEntries.add(
                   LoadoutSlotEntry(
                     slotIndex: slot.slotIndex,
-                    recipeId: slot.recipeUuid ?? '',
+                    recipeId: recipeId,
                     recipeName: slot.recipeName,
-                    isCustom: slot.recipeUuid == null,
+                    isCustom: recipeId.isEmpty,
                   ),
                 );
               }

@@ -12,6 +12,7 @@ class PresetCatalog {
     'Dairy',
     'Non-Dairy',
     'Cold Foam & Textures',
+    'Festive',
   ];
 
   static final List<Recipe> presets = [
@@ -2325,6 +2326,219 @@ class PresetCatalog {
         'Extract 1 espresso into a ceramic cup.',
         'Run the program to emulsify the pistachio cream and bloom the saffron.',
         'Pour warm saffron-pistachio microfoam over the espresso and sprinkle crushed pistachios on top.',
+      ],
+    ),
+
+    // ==========================================
+    // --- FESTIVE & HOLIDAY SEASONAL -----------
+    // ==========================================
+    Recipe(
+      id: 'f201fb85-4db6-4af5-d5e9-27651ca64801',
+      name: 'Cola de Mono',
+      description: 'Traditional Chilean Christmas classic ("Monkey\'s Tail"): chilled spiced milk, coffee, vanilla, cinnamon, clove, and aguardiente or pisco.',
+      category: 'Iced & Cold Coffee',
+      tags: const ['Festive', 'Iced & Cold Coffee', 'Dairy'],
+      phases: [
+        Phase.clamped(speed: 3200, accel: 900, temp: 0, duration: 22),
+        Phase.clamped(speed: 1400, accel: 400, temp: 0, duration: 12),
+      ],
+      ingredients: [
+        '120 ml Cold whole milk (or milk pre-steeped with cinnamon stick & whole cloves, strained and chilled)',
+        '1 Chilled espresso shot (40 ml) or 1 tsp instant coffee dissolved in 20 ml cold water',
+        '15-20 ml Chilean aguardiente or pisco (omit for alcohol-free)',
+        '1 tbsp Granulated sugar (to taste)',
+        '1/4 tsp Ground cinnamon',
+        '1 tiny pinch Ground clove and freshly grated nutmeg',
+        '1/2 tsp Vanilla extract',
+      ],
+      instructions: [
+        'Optional authentic prep: simmer milk on the stovetop with a cinnamon stick, 2-3 whole cloves, and a strip of orange peel; strain and chill completely before using. Never put whole spices inside the Barista jug.',
+        'Insert the whisk and add cold milk, chilled espresso, sugar, ground spices (if not pre-steeped), vanilla, and aguardiente or pisco.',
+        'Run the cold Cola de Mono cycle (0°C) to emulsify everything smoothly without warming off the spirit.',
+        'Pour into a chilled glass over ice (optional) and dust lightly with cinnamon or nutmeg. ¡Salud y Feliz Navidad!',
+      ],
+    ),
+    Recipe(
+      id: 'f202fb85-4db6-4af5-d5e9-27651ca64802',
+      name: 'Eggnog',
+      description: 'Rich, velvety holiday eggnog gently warmed to 60°C with freshly grated nutmeg, cinnamon, and vanilla.',
+      category: 'Non-Coffee',
+      tags: const ['Festive', 'Non-Coffee', 'Dairy'],
+      phases: [
+        Phase.clamped(speed: 2400, accel: 600, temp: 45, duration: 25),
+        Phase.clamped(speed: 1400, accel: 450, temp: 60, duration: 20),
+      ],
+      ingredients: [
+        '140 ml Pasteurized eggnog (chilled)',
+        '1/4 tsp Freshly grated nutmeg',
+        '1/8 tsp Ground cinnamon',
+        '1/2 tsp Vanilla extract',
+        'Optional: 15-20 ml dark rum, bourbon, or brandy (add after pouring)',
+      ],
+      instructions: [
+        'Insert the whisk and pour chilled pasteurized eggnog, nutmeg, cinnamon, and vanilla into the Barista jug.',
+        'Run the Eggnog cycle. Heating is capped at 60°C to keep the custard silky and prevent curdling.',
+        'Pour into a warm mug. If spiking, stir in dark rum, bourbon, or brandy off-heat after pouring.',
+        'Top with a final grating of fresh nutmeg and serve immediately.',
+      ],
+    ),
+    Recipe(
+      id: 'f203fb85-4db6-4af5-d5e9-27651ca64803',
+      name: 'Eggnog Latte',
+      description: 'Festive dual-stage holiday latte. Step 1 aerates espresso crema unheated; Step 2 gently steams spiced eggnog to 60°C.',
+      category: 'Hot Coffee',
+      tags: const ['Festive', 'Multi-Step', 'Hot Coffee', 'Dairy'],
+      steps: [
+        RecipeStep(
+          name: 'STEP 1',
+          instruction: 'Extract 1 espresso shot (40 ml) into the jug. Press start to aerate crema (unheated).',
+          phases: [
+            Phase.clamped(speed: 2000, accel: 600, temp: 0, duration: 12),
+          ],
+        ),
+        RecipeStep(
+          name: 'STEP 2',
+          instruction: 'Machine pauses ("ADD MILK" prompt). Add 110 ml chilled eggnog, 30 ml whole milk, and a pinch of nutmeg. Press dial to steam velvety microfoam (60°C).',
+          phases: [
+            Phase.clamped(speed: 2400, accel: 600, temp: 60, duration: 28),
+          ],
+        ),
+      ],
+      ingredients: [
+        '1 Nespresso Espresso capsule (40 ml)',
+        '110 ml Chilled pasteurized eggnog',
+        '30 ml Cold whole milk (lightens the eggnog for silky microfoam)',
+        '1/4 tsp Freshly grated nutmeg',
+        'Optional: pinch of ground cinnamon',
+      ],
+      instructions: [
+        'Extract 1 espresso shot directly into the Barista jug with the whisk installed and press start for Step 1.',
+        'When the machine pauses (OLED displays "ADD MILK"), pour in the eggnog, milk, and nutmeg.',
+        'Press the center dial to run Step 2 — gentle 60°C warming keeps the eggnog smooth while building holiday foam.',
+        'Pour into a warm mug and garnish with freshly grated nutmeg and a dash of cinnamon.',
+      ],
+    ),
+    Recipe(
+      id: 'f204fb85-4db6-4af5-d5e9-27651ca64804',
+      name: 'Peppermint Mocha',
+      description: 'Winter coffeehouse classic uniting dark chocolate, cool peppermint, espresso, and glossy microfoam.',
+      category: 'Hot Coffee',
+      tags: const ['Festive', 'Hot Coffee', 'Dairy'],
+      phases: [
+        Phase.clamped(speed: 2200, accel: 650, temp: 52, duration: 30),
+        Phase.clamped(speed: 1500, accel: 500, temp: 66, duration: 20),
+      ],
+      ingredients: [
+        '120 ml Whole milk',
+        '20g Dark chocolate drops (or 1 tbsp cocoa powder + 1 tsp sugar)',
+        '1/4 tsp Pure peppermint extract (or 1 tbsp peppermint syrup)',
+        '1 Nespresso Espresso shot (40 ml)',
+        'Optional garnish: whipped cream and crushed candy cane on top',
+      ],
+      instructions: [
+        'Add milk, dark chocolate drops, and peppermint extract to the Barista jug (do not add hard candy pieces to the jug).',
+        'Brew 1 espresso shot into a warm mug.',
+        'Run the Peppermint Mocha cycle to melt the chocolate and build velvety foam.',
+        'Pour over the espresso and optionally crown with whipped cream and crushed candy cane.',
+      ],
+    ),
+    Recipe(
+      id: 'f205fb85-4db6-4af5-d5e9-27651ca64805',
+      name: 'Gingerbread',
+      description: 'Cozy spiced gingerbread latte with dark molasses, ginger, cinnamon, nutmeg, and silky steamed milk.',
+      category: 'Hot Coffee',
+      tags: const ['Festive', 'Hot Coffee', 'Dairy'],
+      phases: [
+        Phase.clamped(speed: 2800, accel: 700, temp: 46, duration: 25),
+        Phase.clamped(speed: 1300, accel: 500, temp: 64, duration: 18),
+      ],
+      ingredients: [
+        '130 ml Cold whole milk',
+        '1 tsp Molasses (or dark brown sugar)',
+        '1/4 tsp Ground ginger',
+        '1/4 tsp Ground cinnamon',
+        '1 tiny pinch Ground nutmeg and ground clove',
+        '1/2 tsp Vanilla extract',
+        '1 Nespresso Espresso shot (40 ml)',
+      ],
+      instructions: [
+        'Add milk, molasses, ground spices, and vanilla to the Barista jug with the whisk installed.',
+        'Brew 1 espresso shot into a heated mug.',
+        'Run the Gingerbread cycle to dissolve the molasses and infuse the warming bakery spices.',
+        'Pour over the espresso and dust lightly with cinnamon.',
+      ],
+    ),
+    Recipe(
+      id: 'f206fb85-4db6-4af5-d5e9-27651ca64806',
+      name: 'Coquito',
+      description: 'Caribbean holiday coconut cream drink — frosty, velvety blend of coconut, cinnamon, vanilla, and optional white rum.',
+      category: 'Non-Coffee',
+      tags: const ['Festive', 'Non-Coffee', 'Dairy', 'Cold Foam & Textures'],
+      phases: [
+        Phase.clamped(speed: 3500, accel: 1100, temp: 0, duration: 25),
+        Phase.clamped(speed: 1800, accel: 500, temp: 0, duration: 12),
+      ],
+      ingredients: [
+        '60 ml Chilled coconut cream',
+        '45 ml Chilled evaporated milk',
+        '30 ml Sweetened condensed milk',
+        '1/4 tsp Ground cinnamon',
+        '1 pinch Ground nutmeg',
+        '1/2 tsp Vanilla extract',
+        'Optional: 15-20 ml white rum (omit for alcohol-free)',
+      ],
+      instructions: [
+        'Insert the whisk and add all chilled ingredients to the Barista jug.',
+        'Run the cold Coquito cycle (0°C) for a lush, creamy whipped emulsion.',
+        'Pour into a chilled rocks or coupe glass and finish with a sprinkle of cinnamon.',
+      ],
+    ),
+    Recipe(
+      id: 'f207fb85-4db6-4af5-d5e9-27651ca64807',
+      name: 'Chestnut Praline',
+      description: 'Warm toasted chestnut and caramelized praline holiday latte with dense, nutty microfoam.',
+      category: 'Hot Coffee',
+      tags: const ['Festive', 'Hot Coffee', 'Dairy'],
+      phases: [
+        Phase.clamped(speed: 3000, accel: 750, temp: 48, duration: 24),
+        Phase.clamped(speed: 1300, accel: 500, temp: 65, duration: 18),
+      ],
+      ingredients: [
+        '130 ml Cold whole milk',
+        '1 tbsp Smooth chestnut purée or chestnut praline syrup',
+        '1 tsp Brown sugar',
+        '1 pinch Ground nutmeg',
+        '1 Nespresso Espresso shot (40 ml)',
+      ],
+      instructions: [
+        'Place milk, smooth chestnut purée or syrup, brown sugar, and nutmeg into the Barista jug.',
+        'Extract 1 espresso shot into a warm mug.',
+        'Run the Chestnut Praline cycle to blend the nutty cream and build fine microfoam.',
+        'Pour over the espresso and serve immediately.',
+      ],
+    ),
+    Recipe(
+      id: 'f208fb85-4db6-4af5-d5e9-27651ca64808',
+      name: 'Oat Eggnog',
+      description: 'Plant-based holiday spiced oat nog gently heated to 58°C to protect oat milk proteins from curdling.',
+      category: 'Non-Dairy',
+      tags: const ['Festive', 'Non-Dairy', 'Non-Coffee'],
+      phases: [
+        Phase.clamped(speed: 2600, accel: 650, temp: 44, duration: 25),
+        Phase.clamped(speed: 1200, accel: 400, temp: 58, duration: 18),
+      ],
+      ingredients: [
+        '140 ml Barista-blend oat milk (or vegan oat nog)',
+        '1 tbsp Maple syrup or brown sugar',
+        '1/2 tsp Vanilla extract',
+        '1/4 tsp Freshly grated nutmeg',
+        '1/4 tsp Ground cinnamon',
+        'Optional: 15 ml dark rum or bourbon (add after pouring)',
+      ],
+      instructions: [
+        'Insert the whisk and combine oat milk, maple syrup, vanilla, nutmeg, and cinnamon in the jug.',
+        'Run the Oat Eggnog cycle (capped at 58°C to keep plant-based milk silky and uncurdled).',
+        'Pour into a warm mug, stir in optional rum or bourbon off-heat, and dust with fresh nutmeg.',
       ],
     ),
   ];

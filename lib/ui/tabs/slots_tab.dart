@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../data/preset_catalog.dart';
 import '../../models/recipe.dart';
+import '../../models/slot_info.dart';
 import '../../services/barista_ble_service.dart';
 import '../../services/storage_service.dart';
 import '../../theme/app_theme.dart';
@@ -299,14 +300,19 @@ class SlotsTab extends StatelessWidget {
     );
   }
 
-  void _openRecipeGuide(BuildContext context, dynamic slot,
+  void _openRecipeGuide(BuildContext context, SlotInfo slot,
       {bool preferStep2 = false}) {
+    if (slot.isUnresolvedHardwareSlot) {
+      _showOnDeviceSlotInfo(context, slot);
+      return;
+    }
+
     Recipe? recipe;
-    final uuid = slot.recipeUuid as String?;
-    final name = slot.recipeName as String;
+    final uuid = slot.recipeUuid;
+    final name = slot.recipeName;
 
     if (storageService != null) {
-      recipe = storageService!.resolveRecipe(uuid: uuid, name: name);
+      recipe = storageService!.resolveRecipe(uuid: uuid, name: name, crc: slot.crc);
     } else {
       if (uuid != null && uuid.isNotEmpty) {
         recipe = PresetCatalog.findByUuid(uuid);
@@ -316,23 +322,12 @@ class SlotsTab extends StatelessWidget {
       }
     }
 
-    // Graceful fallback for physical slots without an exact catalog match
-    recipe ??= Recipe(
-      id: uuid ?? 'slot-${slot.slotIndex}',
-      name: name,
-      description:
-          'Custom recipe profile residing in rotary Slot ${slot.displayNumber} on the machine.',
-      category: 'Machine Slot',
-      ingredients: const [
-        'Insert the Barista whisk into the jug.',
-        'Add milk, coffee, water, or other ingredients up to the level indicator.',
-      ],
-      instructions: const [
-        'Ensure the jug lid is securely closed.',
-        'Select this slot on the rotary dial or via the app.',
-        'Press the start button to brew.',
-      ],
-    );
+    // No recipe model available: be honest instead of synthesizing dummy
+    // phase parameters (the Barista never reports them over BLE).
+    if (recipe == null) {
+      _showOnDeviceSlotInfo(context, slot);
+      return;
+    }
 
     if (preferStep2 && recipe.isMultiStep) {
       Step2InstructionDialog.show(
@@ -351,10 +346,147 @@ class SlotsTab extends StatelessWidget {
     }
   }
 
-  Widget _buildSlotCard(BuildContext context, dynamic slot, bool isSelected) {
-    final isOccupied = slot.isOccupied as bool;
-    final slotNum = slot.displayNumber as int;
-    final slotIdx = slot.slotIndex as int;
+  /// Info sheet for occupied slots whose recipe parameters are unknown.
+  void _showOnDeviceSlotInfo(BuildContext context, SlotInfo slot) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surfaceCard,
+        title: Text(
+          'Slot ${slot.displayNumber}: ${slot.isUnresolvedHardwareSlot ? SlotInfo.unresolvedRecipeName : slot.recipeName}',
+          style: const TextStyle(color: AppTheme.crema, fontSize: 16),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'This recipe is stored on the machine. The Barista only reports a '
+              'CRC-16 checksum and recipe UUID over Bluetooth, so its speed, '
+              'temperature and duration cannot be read back.',
+              style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'CRC: ${slot.crcHex}${slot.isFactoryRomSlot ? '  •  Factory ROM slot' : ''}',
+              style: const TextStyle(
+                  color: AppTheme.textMuted,
+                  fontSize: 11,
+                  fontFamily: 'monospace'),
+            ),
+            if (slot.recipeUuid != null)
+              Text(
+                'UUID: ${slot.recipeUuid}',
+                style: const TextStyle(
+                    color: AppTheme.textMuted,
+                    fontSize: 10,
+                    fontFamily: 'monospace'),
+              ),
+            const SizedBox(height: 10),
+            const Text(
+              'Flash this slot with a Barista Studio recipe to customize it.',
+              style: TextStyle(color: AppTheme.textSecondary, fontSize: 12.5),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Close',
+                style: TextStyle(color: AppTheme.textMuted)),
+          ),
+          if (bleService.isConnected)
+            ElevatedButton.icon(
+              icon: const Icon(Icons.flash_on, size: 16),
+              label: const Text('Flash Slot'),
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                _showRecipePickerForSlot(context, slot.slotIndex);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSlotSubtitle(SlotInfo slot) {
+    const muted = TextStyle(
+      color: AppTheme.textMuted,
+      fontSize: 10,
+      fontFamily: 'monospace',
+    );
+    if (!slot.isOccupied) {
+      return const Text('Slot Available (Empty)',
+          style: muted, maxLines: 1, overflow: TextOverflow.ellipsis);
+    }
+    if (slot.isUnresolvedHardwareSlot) {
+      return const Text(
+        SlotInfo.unresolvedSubtitle,
+        style: TextStyle(color: AppTheme.textMuted, fontSize: 9.5, height: 1.2),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+    final uuid = slot.recipeUuid;
+    final text = uuid != null
+        ? (slot.isFactoryRomSlot
+            ? 'CRC: ${slot.crcHex} • Factory ROM'
+            : 'CRC: ${slot.crcHex} • UUID: ${uuid.length > 8 ? uuid.substring(0, 8) : uuid}')
+        : 'Custom Recipe Flash';
+    return Text(text,
+        style: muted, maxLines: 1, overflow: TextOverflow.ellipsis);
+  }
+
+  Widget _buildFactoryBadge() {
+    return Container(
+      margin: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+      decoration: BoxDecoration(
+        color: AppTheme.goldPrimary.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(
+          color: AppTheme.goldPrimary.withOpacity(0.45),
+          width: 0.8,
+        ),
+      ),
+      child: const Text(
+        'FACTORY',
+        style: TextStyle(
+          color: AppTheme.goldLight,
+          fontSize: 8,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCrcBadge(SlotInfo slot) {
+    return Container(
+      margin: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceElevated,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: AppTheme.borderSubtle, width: 0.8),
+      ),
+      child: Text(
+        'CRC: ${slot.crcHex}',
+        style: const TextStyle(
+          color: AppTheme.goldLight,
+          fontSize: 9,
+          fontWeight: FontWeight.w700,
+          fontFamily: 'monospace',
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSlotCard(BuildContext context, SlotInfo slot, bool isSelected) {
+    final isOccupied = slot.isOccupied;
+    final isUnresolved = isOccupied && slot.isUnresolvedHardwareSlot;
+    final slotNum = slot.displayNumber;
+    final slotIdx = slot.slotIndex;
     final isExecuting =
         isSelected && bleService.telemetry.machineState.isExecuting;
     final isPaused = isSelected && bleService.telemetry.machineState.isPaused;
@@ -459,31 +591,32 @@ class SlotsTab extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      slot.recipeName,
-                      style: TextStyle(
-                        color: isOccupied ? AppTheme.crema : AppTheme.textMuted,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            isUnresolved
+                                ? SlotInfo.unresolvedRecipeName
+                                : slot.recipeName,
+                            style: TextStyle(
+                              color: isOccupied
+                                  ? AppTheme.crema
+                                  : AppTheme.textMuted,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (isUnresolved)
+                          _buildCrcBadge(slot)
+                        else if (isOccupied && slot.isFactoryRomSlot)
+                          _buildFactoryBadge(),
+                      ],
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      isOccupied
-                          ? (slot.recipeUuid != null
-                              ? 'CRC: ${slot.crc ?? '-'} • UUID: ${slot.recipeUuid!.substring(0, 8)}'
-                              : 'Custom Recipe Flash')
-                          : 'Slot Available (Empty)',
-                      style: const TextStyle(
-                        color: AppTheme.textMuted,
-                        fontSize: 10,
-                        fontFamily: 'monospace',
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    _buildSlotSubtitle(slot),
                   ],
                 ),
               ),
@@ -531,13 +664,17 @@ class SlotsTab extends StatelessWidget {
               if (isOccupied) ...[
                 // Guide / Step 2 Link Button
                 Tooltip(
-                  message: isPaused
-                      ? 'View Step 2 Instructions'
-                      : 'View Recipe Guide',
+                  message: isUnresolved
+                      ? 'On-device recipe details'
+                      : (isPaused
+                          ? 'View Step 2 Instructions'
+                          : 'View Recipe Guide'),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(6),
-                    onTap: () =>
-                        _openRecipeGuide(context, slot, preferStep2: isPaused),
+                    onTap: () => isUnresolved
+                        ? _showOnDeviceSlotInfo(context, slot)
+                        : _openRecipeGuide(context, slot,
+                            preferStep2: isPaused),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 7, vertical: 4.5),
@@ -561,7 +698,11 @@ class SlotsTab extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            isPaused ? Icons.bolt : Icons.menu_book_outlined,
+                            isUnresolved
+                                ? Icons.info_outline
+                                : (isPaused
+                                    ? Icons.bolt
+                                    : Icons.menu_book_outlined),
                             size: 13,
                             color: isExecuting
                                 ? AppTheme.cyanCold
@@ -571,7 +712,9 @@ class SlotsTab extends StatelessWidget {
                           ),
                           const SizedBox(width: 3.5),
                           Text(
-                            isPaused ? 'Step 2' : 'Guide',
+                            isUnresolved
+                                ? 'Info'
+                                : (isPaused ? 'Step 2' : 'Guide'),
                             style: TextStyle(
                               color: isExecuting
                                   ? AppTheme.cyanCold

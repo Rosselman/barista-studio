@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/default_loadouts.dart';
+import '../data/factory_slot_catalog.dart';
 import '../data/preset_catalog.dart';
 import '../models/recipe.dart';
 import '../models/slot_info.dart';
@@ -166,6 +167,9 @@ class StorageService extends ChangeNotifier {
   Future<void> cacheRecipeName(String uuid, String name) async {
     final clean = uuid.replaceAll('-', '').toLowerCase().trim();
     if (clean.isEmpty) return;
+    // The all-zero UUID is shared by every factory-reset ROM slot; caching a
+    // name against it would make all factory slots resolve to the same name.
+    if (FactorySlotCatalog.isAllZeroUuid(uuid)) return;
     await _prefs.setString('$_keyUuidNamePrefix$clean', name);
     if (uuid != clean) {
       await _prefs.setString('$_keyUuidNamePrefix${uuid.toLowerCase().trim()}', name);
@@ -184,9 +188,19 @@ class StorageService extends ChangeNotifier {
   /// 3. Checks saved Custom Recipes in StorageService
   /// 4. Checks built-in Default Loadouts recipes
   /// Automatically populates cache on match for fast O(1) subsequent lookups.
-  String? resolveRecipeName(String uuid) {
+  ///
+  /// Factory-reset ROM slots (all-zero UUID + non-zero [crc]) are resolved
+  /// exclusively through [FactorySlotCatalog] by CRC-16.
+  String? resolveRecipeName(String uuid, {int? crc}) {
     final clean = uuid.replaceAll('-', '').toLowerCase().trim();
     if (clean.isEmpty) return null;
+
+    if (FactorySlotCatalog.isAllZeroUuid(uuid)) {
+      if (FactorySlotCatalog.isFactoryRomSlot(uuid: uuid, crc: crc)) {
+        return FactorySlotCatalog.resolveName(crc!);
+      }
+      return null;
+    }
 
     // 1. Direct cache lookup
     final cached = getCachedRecipeName(uuid);
@@ -225,7 +239,16 @@ class StorageService extends ChangeNotifier {
   /// Comprehensive Recipe model resolver:
   /// Resolves the full Recipe model from UUID or recipe name across PresetCatalog,
   /// user Custom Recipes, and Default Loadouts.
-  Recipe? resolveRecipe({String? uuid, String? name}) {
+  Recipe? resolveRecipe({String? uuid, String? name, int? crc}) {
+    if (FactorySlotCatalog.isAllZeroUuid(uuid)) {
+      // Factory ROM slot: identity is the CRC-16 only. Never fall back to
+      // name matching (a placeholder name must not resolve to a preset).
+      if (FactorySlotCatalog.isFactoryRomSlot(uuid: uuid, crc: crc)) {
+        return FactorySlotCatalog.resolveRecipe(crc!);
+      }
+      return null;
+    }
+
     if (uuid != null && uuid.trim().isNotEmpty) {
       final clean = uuid.replaceAll('-', '').toLowerCase().trim();
       final preset = PresetCatalog.findByUuid(clean);
@@ -287,6 +310,9 @@ class StorageService extends ChangeNotifier {
           recipeUuid: json['recipeUuid'] as String?,
           recipeName: json['recipeName'] as String? ?? 'Slot ${i + 1}',
           crc: json['crc'] as int?,
+          isUnresolvedHardwareSlot:
+              json['isUnresolvedHardwareSlot'] as bool? ?? false,
+          isFactoryRomSlot: json['isFactoryRomSlot'] as bool? ?? false,
         ));
       }
       return list;
@@ -307,6 +333,8 @@ class StorageService extends ChangeNotifier {
       'recipeUuid': s.recipeUuid,
       'recipeName': s.recipeName,
       'crc': s.crc,
+      'isUnresolvedHardwareSlot': s.isUnresolvedHardwareSlot,
+      'isFactoryRomSlot': s.isFactoryRomSlot,
     })).toList();
     await _prefs.setStringList('$_keyCachedSlotsPrefix$cleanMac', rawList);
   }

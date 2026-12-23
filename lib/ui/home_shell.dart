@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
+import '../models/auth_failure.dart';
 import '../models/machine_telemetry.dart';
 import '../models/recipe.dart';
 import '../services/barista_ble_service.dart';
@@ -11,6 +12,7 @@ import 'tabs/custom_recipe_tab.dart';
 import 'tabs/presets_tab.dart';
 import 'tabs/slots_tab.dart';
 import 'widgets/about_dialog.dart';
+import 'widgets/cmid_locked_dialog.dart';
 import 'widgets/developer_dialog.dart';
 import 'widgets/recipe_detail_dialog.dart';
 import 'widgets/step2_instruction_dialog.dart';
@@ -40,14 +42,39 @@ class _HomeShellState extends State<HomeShell> {
 
   late final AppLinks _appLinks;
   StreamSubscription<Uri>? _linkSub;
+  StreamSubscription<BaristaAuthFailure>? _authFailureSub;
+  bool _isAuthDialogOpen = false;
 
   @override
   void initState() {
     super.initState();
     _initDeepLinks();
+    _authFailureSub = widget.bleService.authFailures.listen(_onAuthFailure);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.bleService.autoConnect();
     });
+  }
+
+  void _onAuthFailure(BaristaAuthFailure failure) {
+    if (!mounted) return;
+    if (failure.isCmidLocked) {
+      if (_isAuthDialogOpen) return;
+      _isAuthDialogOpen = true;
+      CmidLockedDialog.show(
+        context,
+        failure: failure,
+        onRetry: () => widget.bleService.autoConnect(),
+      ).whenComplete(() {
+        _isAuthDialogOpen = false;
+        widget.bleService.clearAuthFailure();
+      });
+    } else {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text('Barista authentication failed (${failure.stage}). Connection closed.'),
+        ),
+      );
+    }
   }
 
   void _initDeepLinks() {
@@ -91,6 +118,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void dispose() {
     _linkSub?.cancel();
+    _authFailureSub?.cancel();
     _brewTicker?.cancel();
     super.dispose();
   }
@@ -133,9 +161,12 @@ class _HomeShellState extends State<HomeShell> {
   Recipe? _resolveActiveRecipe(int? slotIdx) {
     if (slotIdx == null || slotIdx < 0 || slotIdx >= 13) return null;
     final slot = widget.bleService.slots[slotIdx];
+    // On-device recipes have no known parameters: never guess a recipe model.
+    if (slot.isUnresolvedHardwareSlot) return null;
     return widget.storageService.resolveRecipe(
       uuid: slot.recipeUuid,
       name: slot.recipeName,
+      crc: slot.crc,
     );
   }
 

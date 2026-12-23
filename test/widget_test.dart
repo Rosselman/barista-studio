@@ -65,7 +65,7 @@ void main() {
   test('Multi-Step recipes in PresetCatalog are properly configured', () {
     final multiStep =
         PresetCatalog.presets.where((r) => r.isMultiStep).toList();
-    expect(multiStep.length, 24);
+    expect(multiStep.length, 25);
     for (final r in multiStep) {
       expect(r.stepCount, greaterThanOrEqualTo(2));
       expect(r.steps[0].phases.isNotEmpty, true);
@@ -1302,7 +1302,7 @@ void main() {
     expect(find.text('TURMERIC CARE NOTICE'), findsNothing);
   });
 
-  testWidgets('AboutBaristaDialog displays v1.5.2 • Release', (tester) async {
+  testWidgets('AboutBaristaDialog displays v1.6.0 • Release', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -1313,7 +1313,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('BARISTA STUDIO'), findsOneWidget);
-    expect(find.text('v1.5.2 • Release'), findsOneWidget);
+    expect(find.text('v1.6.0 • Release'), findsOneWidget);
     expect(find.text('Guided Barista & Dual-Stage Formulator'), findsOneWidget);
     expect(
         find.text('Deep Linking & Universal Recipe Sharing'), findsOneWidget);
@@ -1409,6 +1409,56 @@ void main() {
     expect(find.byIcon(Icons.tune), findsOneWidget);
   });
 
+  testWidgets(
+      'My Recipes card keeps inline Share button and omits Share Code from overflow menu',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = await StorageService.init();
+    final ble = BaristaBleService(storageService: storage);
+
+    await storage.saveCustomRecipe(
+      Recipe(
+        id: 'custom-share-menu-test',
+        name: 'Custom Share Test',
+        description: 'Testing deduplicated share menu',
+        category: 'Hot Coffee',
+        isCustom: true,
+        phases: [Phase.clamped(speed: 2400, accel: 700, temp: 62, duration: 25)],
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkTheme,
+        home: Scaffold(
+          body: RecipesTab(
+            bleService: ble,
+            storageService: storage,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Switch to My Recipes tab
+    await tester.tap(find.text('My Recipes (1)'));
+    await tester.pumpAndSettle();
+
+    // Inline Share IconButton stays visible
+    expect(find.byIcon(Icons.share), findsOneWidget);
+    expect(find.byTooltip('Share Code'), findsOneWidget);
+
+    // Open overflow menu on the My Recipes card
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Customize Details'), findsOneWidget);
+    expect(find.text('Delete Recipe'), findsOneWidget);
+    expect(find.text('Share Code'), findsNothing);
+    expect(find.byIcon(Icons.share), findsOneWidget);
+    ble.dispose();
+  });
+
   test('PresetCatalog popularity order places top crowd-pleasers first', () {
     final top10 = PresetCatalog.presets.take(10).map((r) => r.name).toList();
     expect(top10, contains('Cappuccino'));
@@ -1477,9 +1527,9 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  test('PresetCatalog includes all 12 scoured recipes and has 90 total presets',
+  test('PresetCatalog includes all 12 scoured recipes and 8 festive recipes (98 total)',
       () {
-    expect(PresetCatalog.presets.length, 90);
+    expect(PresetCatalog.presets.length, 98);
 
     final expectedNames = [
       'Caffe Latte',
@@ -1509,6 +1559,46 @@ void main() {
           reason: '$name hardware name exceeds 16 chars');
       expect(recipe.phases.isNotEmpty, true, reason: '$name has no phases');
     }
+  });
+
+  test('PresetCatalog includes Festive category and holiday presets', () {
+    expect(PresetCatalog.categories, contains('Festive'));
+
+    final expectedFestive = [
+      'Cola de Mono',
+      'Eggnog',
+      'Eggnog Latte',
+      'Peppermint Mocha',
+      'Gingerbread',
+      'Coquito',
+      'Chestnut Praline',
+      'Oat Eggnog',
+    ];
+
+    for (final name in expectedFestive) {
+      final recipe = PresetCatalog.findByName(name);
+      expect(recipe, isNotNull, reason: 'Missing festive recipe: $name');
+      expect(recipe!.tags, contains('Festive'),
+          reason: '$name missing Festive tag');
+      expect(recipe.name.length, lessThanOrEqualTo(16),
+          reason: '$name exceeds 16-char hardware display name');
+      expect(recipe.ingredients, isNotEmpty);
+      expect(recipe.instructions, isNotEmpty);
+    }
+
+    // Cola de Mono is served chilled (0°C) so spirits are never heated
+    final colaDeMono = PresetCatalog.findByName('Cola de Mono')!;
+    expect(colaDeMono.isCold, isTrue);
+
+    // Eggnog Latte uses native 2-step brewing
+    final eggnogLatte = PresetCatalog.findByName('Eggnog Latte')!;
+    expect(eggnogLatte.isMultiStep, isTrue);
+    expect(eggnogLatte.tags, contains('Multi-Step'));
+    expect(eggnogLatte.maxTemp, lessThanOrEqualTo(60));
+
+    // Oat Eggnog respects the 58°C oat-milk ceiling
+    final oatEggnog = PresetCatalog.findByName('Oat Eggnog')!;
+    expect(oatEggnog.maxTemp, lessThanOrEqualTo(58));
   });
 
   testWidgets(
