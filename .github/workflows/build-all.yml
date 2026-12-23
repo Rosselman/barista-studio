@@ -46,7 +46,7 @@ jobs:
 
   build-macos:
     name: Build macOS Desktop (.zip)
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -76,7 +76,7 @@ jobs:
 
   build-ios:
     name: Build iOS App (.ipa)
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
